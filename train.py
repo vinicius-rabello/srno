@@ -15,6 +15,7 @@ import utils
 from test import eval_psnr
 from scheduler import GradualWarmupScheduler
 
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 def make_data_loader(spec, tag=''):
     if spec is None:
@@ -41,7 +42,7 @@ def make_data_loaders():
 def prepare_training():
     if (config.get('resume') is not None) and os.path.exists(config.get('resume')):
         sv_file = torch.load(config['resume'],map_location=torch.device('cpu'))
-        model = models.make(sv_file['model'], load_sd=True).cuda()
+        model = models.make(sv_file['model'], load_sd=True).to(device)
         optimizer = utils.make_optimizer(
             model.parameters(), sv_file['optimizer'], load_sd=True)
         optimizer.param_groups[0]['lr'] = config['optimizer']['args']['lr']
@@ -56,7 +57,7 @@ def prepare_training():
             #lr_scheduler.step()
         print(epoch_start,optimizer.param_groups[0]['lr'])
     else:
-        model = models.make(config['model']).cuda()
+        model = models.make(config['model']).to(device)
         optimizer = utils.make_optimizer(
             model.parameters(), config['optimizer'])
         epoch_start = 1
@@ -79,11 +80,11 @@ def train(train_loader, model, optimizer, \
 
     data_norm = config['data_norm']
     t = data_norm['inp']
-    inp_sub = torch.FloatTensor(t['sub']).view(1, -1, 1, 1).cuda()
-    inp_div = torch.FloatTensor(t['div']).view(1, -1, 1, 1).cuda()
+    inp_sub = torch.FloatTensor(t['sub']).view(1, -1, 1, 1).to(device)
+    inp_div = torch.FloatTensor(t['div']).view(1, -1, 1, 1).to(device)
     t = data_norm['gt']
-    gt_sub = torch.FloatTensor(t['sub']).view(1, 1, -1).cuda()
-    gt_div = torch.FloatTensor(t['div']).view(1, 1, -1).cuda()
+    gt_sub = torch.FloatTensor(t['sub']).view(1, 1, -1).to(device)
+    gt_div = torch.FloatTensor(t['div']).view(1, 1, -1).to(device)
     
     #num_dataset = 800 # DIV2K
     #iter_per_epoch = int(num_dataset / config.get('train_dataset')['batch_size'] \
@@ -92,7 +93,7 @@ def train(train_loader, model, optimizer, \
     pbar = tqdm(train_loader, leave=False, desc='train')
     for batch in pbar:
         for k, v in batch.items():
-            batch[k] = v.cuda(non_blocking=True)
+            batch[k] = v.to(device, non_blocking=True)
 
         inp = (batch['inp'] - inp_sub) / inp_div
         pred = model(inp, batch['coord'], batch['cell'])

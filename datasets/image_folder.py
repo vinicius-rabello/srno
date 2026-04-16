@@ -37,3 +37,9 @@ class ImageFolder(Dataset):
         return x
 
 
+if __name__ == '__main__':
+    dataset = ImageFolder(root_path='ab/')
+    print(f"Dataset length: {len(dataset)}")
+    sample = dataset[0]
+    print(f"Shape of the returned image: {sample.shape}")
+    print(f"Dtype of image: {sample.dtype}")

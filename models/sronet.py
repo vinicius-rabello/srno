@@ -11,6 +11,8 @@ from models import register
 from utils import make_coord
 from utils import show_feature_map
 
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+
 
 @register('sronet')
 class SRNO(nn.Module):
@@ -27,7 +29,7 @@ class SRNO(nn.Module):
         #self.conv3 = simple_attn(self.width, blocks)
         
         self.fc1 = nn.Conv2d(self.width, 256, 1)
-        self.fc2 = nn.Conv2d(256, 3, 1)
+        self.fc2 = nn.Conv2d(256, 2, 1)
         
     def gen_feat(self, inp):
         self.inp = inp
@@ -38,7 +40,7 @@ class SRNO(nn.Module):
         feat = (self.feat)
         grid = 0
 
-        pos_lr = make_coord(feat.shape[-2:], flatten=False).cuda() \
+        pos_lr = make_coord(feat.shape[-2:], flatten=False).to(device) \
             .permute(2, 0, 1) \
             .unsqueeze(0).expand(feat.shape[0], 2, *feat.shape[-2:])
 

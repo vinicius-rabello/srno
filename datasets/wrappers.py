@@ -7,13 +7,22 @@ import torch
 from torch.utils.data import Dataset
 from torchvision import transforms
 
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 from datasets import register
 from utils import make_coord
 
 def resize_fn(img, size):
-    return transforms.ToTensor()(
-        transforms.Resize(size, InterpolationMode.BICUBIC)(
-            transforms.ToPILImage()(img)))
+    if isinstance(size, int):
+        size = (size, size)
+    return torch.nn.functional.interpolate(
+        img.unsqueeze(0),
+        size=size,
+        mode='bicubic',
+        align_corners=False
+    ).squeeze(0)
 
 @register('sr-implicit-downsampled-fast')
 class SRImplicitDownsampledFast(Dataset):
@@ -91,5 +100,16 @@ class SRImplicitDownsampledFast(Dataset):
             'inp': crop_lr,
             'coord': hr_coord,
             'cell': cell,
-            'gt': hr_rgb
+            'gt': hr_rgb,
         }    
+  
+if __name__ == '__main__':
+    from datasets.sr_tiny import SRTinyDataset
+
+    base_dataset = SRTinyDataset(root_path='data/train')
+    dataset = SRImplicitDownsampledFast(dataset=base_dataset, inp_size=8, scale_min=1, scale_max=4)
+
+    print(f"Dataset length: {len(dataset)}")
+    sample = dataset[0]
+    for k, v in sample.items():
+        print(f"  {k}: shape={tuple(v.shape)}")

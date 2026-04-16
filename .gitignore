@@ -1,0 +1,6 @@
+*.npy
+venv/
+__pycache__/
+*.pth
+*.txt
+save/
